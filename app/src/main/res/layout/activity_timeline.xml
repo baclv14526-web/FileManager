@@ -126,34 +126,35 @@
             android:paddingHorizontal="12dp"
             android:paddingBottom="8dp"
             android:paddingTop="4dp">
-            <LinearLayout
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupMedia"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                app:singleSelection="true"
+                app:selectionRequired="true">
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tất cả"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_marginEnd="8dp"/>
+                    android:text="Tất cả (0)"
+                    android:checked="true"
+                    style="@style/Widget.Material3.Chip.Filter"/>
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipImages"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ảnh"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_marginEnd="8dp"/>
+                    android:text="Ảnh (0)"
+                    style="@style/Widget.Material3.Chip.Filter"/>
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipVideos"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Video"
+                    android:text="Video (0)"
                     style="@style/Widget.Material3.Chip.Filter"/>
-            </LinearLayout>
+            </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
     </com.google.android.material.appbar.AppBarLayout>
 

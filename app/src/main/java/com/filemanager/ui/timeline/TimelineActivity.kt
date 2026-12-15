@@ -112,6 +112,15 @@ class TimelineActivity : AppCompatActivity() {
         viewModel.currentScope.observe(this) { scope ->
             updateStorageInfoBar(scope)
         }
+
+        // Quan sát số lượng ảnh, video và tổng cả 2 loại
+        viewModel.mediaCounts.observe(this) { counts ->
+            binding.chipAll.text = "Tất cả (${counts.total})"
+            binding.chipImages.text = "Ảnh (${counts.images})"
+            binding.chipVideos.text = "Video (${counts.videos})"
+            supportActionBar?.subtitle =
+                "${counts.total} mục · ${counts.images} ảnh · ${counts.videos} video"
+        }
     }
 
     private fun updateStorageChips(volumes: List<StorageVolume>) {

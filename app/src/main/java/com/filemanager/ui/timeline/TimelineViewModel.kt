@@ -21,6 +21,13 @@ import java.util.*
 // ── Scan scope ──────────────────────────────────────────────────
 enum class ScanScope { ALL, INTERNAL, SD_CARD }
 
+// ── Media counts ────────────────────────────────────────────────
+data class TimelineMediaCounts(
+    val total: Int = 0,
+    val images: Int = 0,
+    val videos: Int = 0
+)
+
 // ── Timeline list items ─────────────────────────────────────────
 sealed class TimelineListItem {
     data class Header(
@@ -45,6 +52,10 @@ class TimelineViewModel(private val app: Application) : AndroidViewModel(app) {
     // Scope hiện tại
     private val _currentScope = MutableLiveData(ScanScope.ALL)
     val currentScope: LiveData<ScanScope> = _currentScope
+
+    // Đếm số lượng ảnh, video và tổng cả 2 loại theo scope hiện tại
+    private val _mediaCounts = MutableLiveData(TimelineMediaCounts())
+    val mediaCounts: LiveData<TimelineMediaCounts> = _mediaCounts
 
     var allImagePaths: List<String> = emptyList()
         private set
@@ -71,7 +82,23 @@ class TimelineViewModel(private val app: Application) : AndroidViewModel(app) {
             _isLoading.value = true
             try {
                 val scopePaths = getScopePaths(scope)
-                val items = withContext(Dispatchers.IO) { queryMedia(type, scopePaths) }
+                val allItems = withContext(Dispatchers.IO) {
+                    queryMedia(TimelineMediaType.ALL, scopePaths)
+                }
+
+                val imageCount = allItems.count { it.fileType == FileType.IMAGE }
+                val videoCount = allItems.count { it.fileType == FileType.VIDEO }
+                _mediaCounts.value = TimelineMediaCounts(
+                    total = imageCount + videoCount,
+                    images = imageCount,
+                    videos = videoCount
+                )
+
+                val items = when (type) {
+                    TimelineMediaType.ALL    -> allItems
+                    TimelineMediaType.IMAGES -> allItems.filter { it.fileType == FileType.IMAGE }
+                    TimelineMediaType.VIDEOS -> allItems.filter { it.fileType == FileType.VIDEO }
+                }
 
                 val sdf = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
                 rawGrouped = linkedMapOf()
@@ -84,18 +111,19 @@ class TimelineViewModel(private val app: Application) : AndroidViewModel(app) {
                     if (!expandedState.containsKey(key)) expandedState[key] = true
                 }
 
-                allImagePaths = items
+                allImagePaths = allItems
                     .filter { it.fileType == FileType.IMAGE }
                     .sortedByDescending { it.lastModified }
                     .map { it.path }
 
-                allVideoPaths = items
+                allVideoPaths = allItems
                     .filter { it.fileType == FileType.VIDEO }
                     .sortedByDescending { it.lastModified }
                     .map { it.path }
 
                 rebuildList()
             } catch (e: Exception) {
+                _mediaCounts.value = TimelineMediaCounts()
                 _timelineItems.value = emptyList()
             } finally {
                 _isLoading.value = false
