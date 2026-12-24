@@ -270,11 +270,6 @@ class FileRepository(private val context: Context) {
                 add("Thẻ microSD" to sdVolume.path)
             }
         }
-        val rootPathsSet = rootEntries.map { it.second }.toSet()
-
-        val topVisited = com.filemanager.utils.FolderHistoryManager
-            .getTopVisitedFolders(context, 3)
-            .filterNot { it.second in rootPathsSet }
 
         val defaultPaths = listOf(
             "Downloads"  to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)?.absolutePath ?: "/sdcard/Download"),
@@ -284,9 +279,24 @@ class FileRepository(private val context: Context) {
             "Movies"     to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)?.absolutePath ?: "/sdcard/Movies"),
             "Documents"  to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)?.absolutePath ?: "/sdcard/Documents"),
         )
-        // Ghép thư mục gốc (bộ nhớ điện thoại, thẻ microSD) + top hay vào + mặc định (không trùng lặp)
-        val topPathsSet = topVisited.map { it.second }.toSet() + rootPathsSet
-        rootEntries + topVisited + defaultPaths.filterNot { it.second in topPathsSet }
+
+        // Loại trừ thư mục gốc và các mục mặc định trước khi lấy Top 5 hay vào
+        val baseExcluded = rootEntries.map { it.second }.toSet() + defaultPaths.map { it.second }.toSet()
+        val topVisited = com.filemanager.utils.FolderHistoryManager.getTopVisitedFolders(
+            context = context,
+            limit = 5,
+            excludePaths = baseExcluded
+        )
+
+        // Loại trừ thêm Top 5 hay vào trước khi lấy 5 thư mục gần đây để tránh trùng lặp
+        val recentExcluded = baseExcluded + topVisited.map { it.second }.toSet()
+        val recentFolders = com.filemanager.utils.FolderHistoryManager.getRecentFolders(
+            context = context,
+            limit = 5,
+            excludePaths = recentExcluded
+        )
+
+        rootEntries + topVisited + recentFolders + defaultPaths
     } catch (e: Exception) {
         listOf("Bộ nhớ điện thoại" to "/sdcard")
     }
