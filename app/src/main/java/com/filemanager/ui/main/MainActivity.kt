@@ -323,19 +323,38 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateStorageInfo() {
         try {
-            val root = viewModel.getStorageRoot()
-            val stat = StatFs(root)
-            val total = stat.totalBytes
-            val free = stat.availableBytes
-            val used = total - free
-            val pct = if (total > 0) ((used.toFloat() / total) * 100).toInt() else 0
-            binding.storageProgress.progress = pct
-            binding.tvStorageInfo.text =
-                "${FileUtils.formatSize(used)} / ${FileUtils.formatSize(total)} đã dùng"
+            val volumes = StorageHelper.getStorageVolumes(this)
+            val internal = volumes.firstOrNull { !it.isRemovable }
+            if (internal != null) {
+                binding.storageProgress.progress = internal.usedPercent
+                binding.tvStorageInfo.text =
+                    "Còn trống ${FileUtils.formatSize(internal.freeBytes)} / ${FileUtils.formatSize(internal.totalBytes)}"
+            } else {
+                val root = viewModel.getStorageRoot()
+                val stat = StatFs(root)
+                val total = stat.totalBytes
+                val free = stat.availableBytes
+                val pct = if (total > 0) (((total - free).toFloat() / total) * 100).toInt() else 0
+                binding.storageProgress.progress = pct
+                binding.tvStorageInfo.text =
+                    "Còn trống ${FileUtils.formatSize(free)} / ${FileUtils.formatSize(total)}"
+            }
+
+            val sdCard = volumes.firstOrNull { it.isRemovable }
+            if (sdCard != null && sdCard.totalBytes > 0) {
+                binding.sdStorageProgress.progress = sdCard.usedPercent
+                binding.tvSdStorageInfo.text =
+                    "Còn trống ${FileUtils.formatSize(sdCard.freeBytes)} / ${FileUtils.formatSize(sdCard.totalBytes)}"
+            } else {
+                binding.sdStorageProgress.progress = 0
+                binding.tvSdStorageInfo.text = "Chưa gắn thẻ microSD"
+            }
         } catch (e: Exception) {
-            // Storage chưa sẵn sàng — ẩn widget đi, không crash
+            // Storage chưa sẵn sàng — giữ fallback, không crash
             binding.tvStorageInfo.text = "Đang tải..."
             binding.storageProgress.progress = 0
+            binding.tvSdStorageInfo.text = "Chưa gắn thẻ microSD"
+            binding.sdStorageProgress.progress = 0
         }
     }
 

@@ -14,6 +14,8 @@ class SidebarAdapter(
     private val itemsList = items.toMutableList()
 
     private val icons = mapOf(
+        "Bộ nhớ điện thoại" to R.drawable.ic_storage,
+        "Thẻ microSD" to R.drawable.ic_storage,
         "Internal Storage" to R.drawable.ic_storage,
         "Downloads" to R.drawable.ic_download,
         "DCIM" to R.drawable.ic_camera,

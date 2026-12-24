@@ -260,9 +260,23 @@ class FileRepository(private val context: Context) {
     } catch (e: Exception) { "/sdcard" }
 
     fun getQuickAccessPaths(): List<Pair<String, String>> = try {
-        val topVisited = com.filemanager.utils.FolderHistoryManager.getTopVisitedFolders(context, 3)
+        val volumes = com.filemanager.utils.StorageHelper.getStorageVolumes(context)
+        val internalPath = volumes.firstOrNull { !it.isRemovable }?.path ?: getStorageRoot()
+        val sdVolume = volumes.firstOrNull { it.isRemovable }
+
+        val rootEntries = buildList {
+            add("Bộ nhớ điện thoại" to internalPath)
+            if (sdVolume != null) {
+                add("Thẻ microSD" to sdVolume.path)
+            }
+        }
+        val rootPathsSet = rootEntries.map { it.second }.toSet()
+
+        val topVisited = com.filemanager.utils.FolderHistoryManager
+            .getTopVisitedFolders(context, 3)
+            .filterNot { it.second in rootPathsSet }
+
         val defaultPaths = listOf(
-            "Internal Storage" to (Environment.getExternalStorageDirectory()?.absolutePath ?: "/sdcard"),
             "Downloads"  to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)?.absolutePath ?: "/sdcard/Download"),
             "DCIM"       to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)?.absolutePath ?: "/sdcard/DCIM"),
             "Pictures"   to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)?.absolutePath ?: "/sdcard/Pictures"),
@@ -270,11 +284,11 @@ class FileRepository(private val context: Context) {
             "Movies"     to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)?.absolutePath ?: "/sdcard/Movies"),
             "Documents"  to (Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)?.absolutePath ?: "/sdcard/Documents"),
         )
-        // Ghép top thư mục hay vào nhất (không trùng lặp path) với danh sách mặc định
-        val topPathsSet = topVisited.map { it.second }.toSet()
-        topVisited + defaultPaths.filterNot { it.second in topPathsSet }
+        // Ghép thư mục gốc (bộ nhớ điện thoại, thẻ microSD) + top hay vào + mặc định (không trùng lặp)
+        val topPathsSet = topVisited.map { it.second }.toSet() + rootPathsSet
+        rootEntries + topVisited + defaultPaths.filterNot { it.second in topPathsSet }
     } catch (e: Exception) {
-        listOf("Internal Storage" to "/sdcard")
+        listOf("Bộ nhớ điện thoại" to "/sdcard")
     }
 }
 
