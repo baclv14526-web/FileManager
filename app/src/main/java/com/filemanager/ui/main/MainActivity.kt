@@ -291,6 +291,7 @@ class MainActivity : AppCompatActivity() {
             viewModel.navigateTo(path)
             binding.searchEditText.text?.clear()
         }
+        binding.sidebarRecycler.layoutManager = LinearLayoutManager(this)
         binding.sidebarRecycler.adapter = sidebarAdapter
 
         binding.drawerLayout.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
